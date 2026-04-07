@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jujube AI Dashboard Visualization</title>
+  <style>
+    :root {
+      --green: #0f7d5d;
+      --green-2: #136d54;
+      --green-3: #1b8a68;
+      --green-soft: #dff0e7;
+      --panel: #ffffff;
+      --panel-soft: #f8fcf9;
+      --text: #163126;
+      --muted: #5f7f72;
+      --border: #d6e5dc;
+      --shadow: 0 10px 24px rgba(18, 57, 42, 0.12);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #eef5f0 0%, #e5efe8 100%);
+      color: var(--text);
+    }
+
+    .dashboard-shell {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 14px;
+      min-height: calc(100vh - 28px);
+    }
+
+    .sidebar,
+    .page-card,
+    .toolbar,
+    .stat-card,
+    .workflow-stage,
+    .right-card,
+    .hero-card,
+    .content-card,
+    .mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      border-radius: 24px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 14px;
+      height: fit-content;
+      background: linear-gradient(180deg, #0f7d5d 0%, #126f55 100%);
+      color: white;
+      border: none;
+      box-shadow: 0 14px 28px rgba(13, 78, 56, 0.24);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.14);
+      font-size: 1.4rem;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.08rem; line-height: 1.3; color: white; }
+    .brand p { margin: 4px 0 0; font-size: 0.82rem; color: rgba(255,255,255,0.78); }
+    .menu-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,0.7); margin: 4px 8px 2px; }
+
+    .menu { display: flex; flex-direction: column; gap: 8px; }
+    .menu a {
+      text-decoration: none;
+      color: white;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: 0.25s ease;
+      font-size: 0.94rem;
+    }
+    .menu a:hover, .menu a.active { background: rgba(255,255,255,0.18); transform: translateX(3px); }
+
+    .side-kpi {
+      background: rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 4px;
+    }
+    .side-kpi small { display: block; font-size: 0.78rem; color: rgba(255,255,255,0.7); margin-bottom: 6px; }
+    .side-kpi strong { display: block; font-size: 1.5rem; color: white; margin-bottom: 4px; }
+    .side-kpi span { font-size: 0.84rem; color: rgba(255,255,255,0.8); }
+
+    .sidebar-note {
+      margin-top: auto;
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.1);
+    }
+    .sidebar-note h4 { margin: 0 0 8px; font-size: 0.96rem; color: white; }
+    .sidebar-note p { margin: 0; color: rgba(255,255,255,0.78); line-height: 1.55; font-size: 0.86rem; }
+
+    .main-content { display: flex; flex-direction: column; gap: 14px; }
+
+    .toolbar {
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #f9fcfa;
+    }
+
+    .toolbar-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 110px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.2s ease;
+    }
+
+    .tool-btn:hover { transform: translateY(-1px); }
+    .tool-btn.active { background: var(--green); color: white; border-color: var(--green); }
+
+    #page-container { display: block; }
+    .page-card {
+      border-radius: 22px;
+      padding: 18px;
+      background: linear-gradient(135deg, #ffffff 0%, #f6fbf7 100%);
+    }
+
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .page-head h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 2.5vw, 2.3rem); line-height: 1.15; }
+    .page-head p { margin: 0; color: var(--muted); line-height: 1.65; max-width: 760px; }
+
+    .badge-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #c6dfd1;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+    .stat-card { border-radius: 18px; padding: 16px; background: linear-gradient(180deg, #ffffff, #f8fcf9); }
+    .stat-card small { display: block; color: var(--muted); margin-bottom: 8px; font-size: 0.8rem; }
+    .stat-card strong { display: block; font-size: 1.8rem; margin-bottom: 5px; color: var(--green); }
+    .stat-card span { color: var(--muted); font-size: 0.9rem; }
+
+    .content-grid { display: grid; grid-template-columns: 1fr 350px; gap: 14px; margin-top: 16px; }
+    .content-card, .right-card, .hero-card, .mini-card { border-radius: 20px; padding: 16px; background: white; }
+    .content-card h3, .right-card h3, .hero-card h3, .mini-card h3 { margin: 0; font-size: 1.1rem; }
+    .content-card p, .right-card p, .hero-card p, .mini-card p { margin: 8px 0 0; color: var(--muted); line-height: 1.6; }
+
+    .two-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 16px; }
+    .three-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+
+    .workflow-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      margin-top: 12px;
+    }
+
+    .workflow-track::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 3%;
+      width: 94%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(34,181,115,0.4), rgba(78,203,255,0.45), transparent);
+      transform: translateY(-50%);
+    }
+
+    .workflow-stage {
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 388px;
+      position: relative;
+      z-index: 1;
+      opacity: 0.28;
+      transform: translateY(14px) scale(0.985);
+      animation: stagePulse 15s infinite;
+      background: white;
+    }
+
+    .workflow-stage:nth-child(1) { animation-delay: 0s; }
+    .workflow-stage:nth-child(2) { animation-delay: 3s; }
+    .workflow-stage:nth-child(3) { animation-delay: 6s; }
+    .workflow-stage:nth-child(4) { animation-delay: 9s; }
+    .workflow-stage:nth-child(5) { animation-delay: 12s; }
+
+    .workflow-stage .step-arrow {
+      position: absolute;
+      right: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.7rem;
+      color: var(--green-3);
+      animation: arrowMove 1.4s ease-in-out infinite;
+    }
+    .workflow-stage:last-child .step-arrow { display: none; }
+
+    .stage-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .step-id {
+      width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-weight: 700; color: white;
+      background: linear-gradient(135deg, var(--green), var(--green-2)); box-shadow: 0 8px 18px rgba(34,181,115,0.22);
+    }
+    .stage-top h4 { margin: 0; font-size: 1rem; }
+    .stage-top p { margin: 4px 0 0; color: var(--muted); font-size: 0.83rem; }
+
+    .viz-box {
+      height: 180px; border-radius: 16px; background: linear-gradient(180deg, #f8fcfa, #eef7f1); border: 1px solid var(--border);
+      position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px;
+    }
+
+    .stage-caption {
+      padding: 11px 12px; border-radius: 12px; font-size: 0.88rem; text-align: center; font-weight: 700; margin-bottom: 12px;
+      background: linear-gradient(135deg, #177a5c, #26906d); color: white;
+    }
+    .stage-list { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.62; font-size: 0.88rem; }
+
+    .upload-ring {
+      position: absolute; width: 126px; height: 126px; border-radius: 50%; border: 2px dashed rgba(34,181,115,0.4); animation: spin 7s linear infinite;
+    }
+    .phone {
+      width: 100px; height: 154px; background: #0e141b; border-radius: 22px; padding: 8px; transform: rotate(-7deg);
+      box-shadow: 0 16px 28px rgba(0,0,0,0.2); animation: floatY 3s ease-in-out infinite; position: relative; z-index: 2;
+    }
+    .phone-screen { width: 100%; height: 100%; border-radius: 16px; background: linear-gradient(180deg, #cde5b8, #6a9656); display: grid; place-items: center; }
+
+    .leaf, .leaf-mini, .leaf-small {
+      background: radial-gradient(circle at 35% 35%, #cde78d 0%, #7aa243 52%, #476b23 100%);
+      border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; position: relative; box-shadow: inset -8px -8px 14px rgba(0,0,0,0.12);
+    }
+    .leaf { width: 80px; height: 114px; transform: rotate(-8deg); }
+    .leaf-mini { width: 52px; height: 74px; transform: rotate(-8deg); }
+    .leaf-small { width: 70px; height: 94px; }
+    .leaf::before, .leaf-mini::before, .leaf-small::before {
+      content: ""; position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: 3px; height: 82%; border-radius: 999px; background: rgba(245,241,185,0.95);
+    }
+    .leaf::after, .leaf-mini::after, .leaf-small::after {
+      content: ""; position: absolute; right: 15px; top: 34px; width: 14px; height: 14px; border-radius: 50%; background: rgba(168,92,33,0.8);
+      box-shadow: -13px 16px 0 rgba(191,122,42,0.72), 6px 27px 0 rgba(201,146,63,0.6);
+    }
+
+    .preprocess-panel {
+      width: 195px; height: 120px; border-radius: 18px; background: rgba(255,255,255,0.97); color: #183327; padding: 14px; position: relative;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.12); overflow: hidden; border: 1px solid #dbe8e0;
+    }
+    .preprocess-panel::after {
+      content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(78,203,255,0.16), transparent); transform: translateX(-100%); animation: scanLine 2.2s linear infinite;
+    }
+    .line { height: 10px; border-radius: 999px; background: #dae7ef; margin: 0 0 10px 64px; animation: pulseBar 2s ease-in-out infinite; }
+    .line:nth-child(3) { width: 88px; }
+    .line:nth-child(4) { width: 72px; animation-delay: 0.25s; }
+    .line:nth-child(5) { width: 94px; animation-delay: 0.5s; }
+
+    .models-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding: 8px; }
+    .model-chip { padding: 12px 9px; border-radius: 14px; text-align: center; color: #fff; font-size: 0.84rem; font-weight: 700; animation: chipGlow 2.5s ease-in-out infinite; }
+    .model-chip:nth-child(1) { background: linear-gradient(135deg, #7b52c9, #6039b0); }
+    .model-chip:nth-child(2) { background: linear-gradient(135deg, #4a67d8, #2f46b8); animation-delay: 0.25s; }
+    .model-chip:nth-child(3) { background: linear-gradient(135deg, #0fa1ac, #0d7f88); animation-delay: 0.5s; }
+    .model-chip:nth-child(4) { background: linear-gradient(135deg, #8b6a55, #6b4f3c); animation-delay: 0.75s; }
+
+    .xai-wrap { display: flex; align-items: center; gap: 12px; }
+    .heatmap {
+      width: 112px; height: 112px; border-radius: 18px; background: radial-gradient(circle at 65% 40%, #ffef6c 0%, #ff9800 25%, #ff4500 46%, #3657d7 74%, #071f3e 100%);
+      box-shadow: 0 0 18px rgba(255,122,0,0.2); animation: glow 2.3s ease-in-out infinite;
+    }
+    .magnifier {
+      position: absolute; right: 24px; bottom: 18px; width: 52px; height: 52px; border-radius: 50%; border: 5px solid rgba(255,255,255,0.9); box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+    }
+    .magnifier::after {
+      content: ""; position: absolute; width: 28px; height: 8px; right: -17px; bottom: -7px; background: rgba(255,255,255,0.92); border-radius: 999px; transform: rotate(42deg);
+    }
+
+    .report-card {
+      width: 225px; background: rgba(255,255,255,0.98); color: #183224; border-radius: 18px; padding: 16px; position: relative; animation: floatY 2.6s ease-in-out infinite;
+      box-shadow: 0 16px 28px rgba(0,0,0,0.15); border: 1px solid #dbe7df;
+    }
+    .pdf { position: absolute; right: 12px; top: 12px; background: linear-gradient(135deg, #ff7a4d, #ea4a1d); color: #fff; padding: 7px 10px; border-radius: 10px; font-weight: 700; font-size: 0.82rem; }
+    .report-card h5 { margin: 0 0 12px; font-size: 1rem; line-height: 1.35; }
+    .report-row { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .score { font-size: 1.55rem; font-weight: 700; color: #193f2b; }
+    .meter { height: 12px; border-radius: 999px; background: #dbeadf; overflow: hidden; margin-top: 8px; }
+    .meter span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #ff6c6c, #ffd56a, #45c37d); animation: meterFlow 2.2s ease-in-out infinite; }
+    .tips { color: #54675d; font-size: 0.9rem; line-height: 1.55; }
+
+    .map-visual {
+      margin-top: 14px; min-height: 210px; border-radius: 18px;
+      background: radial-gradient(circle at 25% 30%, rgba(34,181,115,0.1), transparent 16%), linear-gradient(135deg, #f7fbf8, #edf6f0);
+      border: 1px solid var(--border); position: relative; overflow: hidden;
+    }
+    .map-grid {
+      position: absolute; inset: 0; background-image: linear-gradient(rgba(22,122,89,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(22,122,89,0.06) 1px, transparent 1px); background-size: 36px 36px;
+    }
+    .marker {
+      position: absolute; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #ffd56a 0%, #ff9640 35%, #ff5c5c 58%, #5c65ff 82%);
+      border: 4px solid rgba(255,255,255,0.95); box-shadow: 0 8px 14px rgba(0,0,0,0.12); animation: popMarker 2.5s ease-in-out infinite;
+    }
+    .marker:nth-child(2) { top: 26%; left: 18%; animation-delay: 0s; }
+    .marker:nth-child(3) { top: 42%; left: 62%; animation-delay: 0.3s; }
+    .marker:nth-child(4) { top: 60%; left: 36%; animation-delay: 0.6s; }
+    .marker:nth-child(5) { top: 24%; left: 74%; animation-delay: 0.9s; }
+    .marker:nth-child(6) { top: 70%; left: 72%; animation-delay: 1.2s; }
+
+    .list { margin: 14px 0 0; padding-left: 18px; color: var(--muted); line-height: 1.72; font-size: 0.92rem; }
+    .center { display: flex; align-items: center; justify-content: center; }
+    .dashboard-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 14px; margin-top: 16px; }
+    .chart-card { border-radius: 20px; padding: 16px; background: white; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .chart-card h3 { margin: 0; font-size: 1.1rem; }
+    .chart-card p { margin: 8px 0 0; color: var(--muted); line-height: 1.6; }
+    .legend-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+    .legend-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); }
+    .legend-left { display: flex; align-items: center; gap: 10px; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+    .mini-stat { padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: linear-gradient(180deg, #fbfdfb, #f3f9f5); }
+    .mini-stat strong { display: block; color: var(--green); font-size: 1.3rem; margin-top: 6px; }
+    .bar-group { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+    .bar-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .bar-track { height: 12px; border-radius: 999px; background: #e3efe7; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .trend-wrap { margin-top: 18px; height: 260px; border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: linear-gradient(180deg,#f9fcfa,#f2f8f4); position: relative; overflow: hidden; }
+    .trend-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(22,122,89,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(22,122,89,0.05) 1px, transparent 1px); background-size: 100% 52px, 52px 100%; }
+    .insight-box { margin-top: 16px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #f5fbf7, #edf6f0); border: 1px solid var(--border); }
+    .insight-box strong { color: var(--green); }
+    .pie-wrap { display:grid; grid-template-columns: 220px 1fr; gap:18px; align-items:center; margin-top:18px; }
+    .compare-grid { display:grid; grid-template-columns: 1.1fr 0.9fr; gap:14px; margin-top:16px; }
+    .table-like { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+    .table-row { display:grid; grid-template-columns: 1.1fr 0.8fr 0.8fr 0.8fr; gap:10px; align-items:center; padding:12px 14px; border:1px solid var(--border); border-radius:14px; background:linear-gradient(180deg,#fbfdfb,#f4faf6); }
+    .table-row.header { background:linear-gradient(135deg,#0f7d5d,#136d54); color:#fff; border-color:#0f7d5d; font-weight:700; }
+    .market-tag { display:inline-flex; align-items:center; justify-content:center; padding:6px 10px; border-radius:999px; font-size:0.82rem; font-weight:700; }
+    .tag-yes { background:#dff0e7; color:#0f7d5d; }
+    .tag-no { background:#fde3e3; color:#c44f4f; }
+    .compare-note { margin-top:14px; padding:14px; border-radius:16px; border:1px solid var(--border); background:linear-gradient(135deg,#f7fbf8,#edf6f0); }
+    .prediction-image-box { position: relative; margin-top: 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #f6faf7; }
+    .prediction-image-box img { width: 100%; display: block; }
+    .processed-preview img { filter: contrast(1.12) saturate(1.2) brightness(1.04) hue-rotate(8deg); }
+    .processed-preview::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15,125,93,0.08), rgba(74,103,216,0.06));
+      pointer-events: none;
+    }
+    .processed-preview::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      transform: translateX(-100%);
+      animation: scanLine 2.4s linear infinite;
+      pointer-events: none;
+    }
+    .image-label {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15,125,93,0.9);
+      color: white;
+      font-size: 0.78rem;
+      font-weight: 700;
+      z-index: 2;
+    }
+
+    @keyframes stagePulse {
+      0%, 16% { opacity: 1; transform: translateY(0) scale(1.01); box-shadow: 0 16px 28px rgba(18,57,42,0.16); border-color: #c4e0d1; }
+      20%, 100% { opacity: 0.28; transform: translateY(14px) scale(0.985); }
+    }
+    @keyframes arrowMove { 0%, 100% { transform: translateY(-50%) translateX(0); opacity: 0.45; } 50% { transform: translateY(-50%) translateX(8px); opacity: 1; } }
+    @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes glow { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes chipGlow { 0%,100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.05); opacity: 1; } }
+    @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    @keyframes scanLine { to { transform: translateX(100%); } }
+    @keyframes pulseBar { 0%,100% { transform: scaleX(0.95); opacity: 0.56; } 50% { transform: scaleX(1.02); opacity: 1; } }
+    @keyframes meterFlow { 0%,100% { width: 92%; } 50% { width: 100%; } }
+    @keyframes popMarker { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+
+    @media (max-width: 1320px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 1150px) {
+      .stats-row, .workflow-track, .two-grid, .three-grid, .mini-stats, .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+      .workflow-track::before, .workflow-stage .step-arrow { display: none; }
+    }
+    @media (max-width: 760px) {
+      .dashboard-shell { padding: 10px; }
+      .stats-row, .workflow-track, .two-grid, .three-grid, .mini-stats, .dashboard-grid, .pie-wrap { grid-template-columns: 1fr; }
+      .xai-wrap { flex-direction: column; }
+      .report-card { width: 100%; }
+      .toolbar { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard-shell">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">🍃</div>
+          <div>
+            <h1>Jujube AI System</h1>
+            <p>Video-inspired dashboard UI</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="menu-title">Navigation</div>
+          <nav class="menu">
+            <a href="#overview" class="nav-link active"><span>Overview</span><span>01</span></a>
+            <a href="#workflow" class="nav-link"><span>Workflow</span><span>02</span></a>
+            <a href="#models" class="nav-link"><span>Models</span><span>03</span></a>
+            <a href="#xai" class="nav-link"><span>Explainable AI</span><span>04</span></a>
+            <a href="#result" class="nav-link"><span>Final Output</span><span>05</span></a>
+          </nav>
+        </div>
+
+        <div class="side-kpi">
+          <small>Detection Accuracy</small>
+          <strong>99.96%</strong>
+          <span>Best model performance snapshot</span>
+        </div>
+        <div class="side-kpi">
+          <small>System Status</small>
+          <strong>Live Flow</strong>
+          <span>Sequential animated visualization</span>
+        </div>
+        <div class="side-kpi">
+          <small>Target Disease</small>
+          <strong>5 Classes</strong>
+          <span>Anthracnose, Healthy, Insect Damage, Powdery Mildew, Yellow Leaf</span>
+        </div>
+
+        <div class="sidebar-note">
+          <h4>Now every button works</h4>
+          <p>Each sidebar item and top button opens its own route-like page inside this single HTML project.</p>
+        </div>
+      </aside>
+
+      <section class="main-content">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <a class="tool-btn top-link active" href="#overview">Overview</a>
+            <a class="tool-btn top-link" href="#prediction">Prediction</a>
+            <a class="tool-btn top-link" href="#evaluation">Evaluation</a>
+          </div>
+          <div class="toolbar-group">
+            <a class="tool-btn top-link" href="#dashboard">Dashboard</a>
+            <a class="tool-btn top-link" href="#analytics">Analytics</a>
+            <a class="tool-btn top-link" href="#report">Report</a>
+          </div>
+        </div>
+
+        <div id="page-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const routes = {
+      overview: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>AI-Based Jujube Leaf Disease Detection System</h2>
+              <p>This is the overview page. From here users can understand the full project, its goal, data pipeline, dashboard style presentation, and market comparison with similar agriculture apps.</p>
+            </div>
+            </div>
+          <div class="two-grid">
+            <div class="hero-card">
+              <h3>Project Goal</h3>
+              <p>Build a jujube-focused AI system that detects leaf disease early, explains the prediction, and returns useful treatment suggestions for farmers.</p>
+            </div>
+            <div class="hero-card">
+              <h3>Why It Matters</h3>
+              <p>This system helps reduce crop loss, diagnostic delay, and unnecessary chemical misuse by turning image input into intelligent decision support.</p>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="chart-card">
+              <h3>Market App Comparison Graph</h3>
+              <p>Feature-focused comparison between this system and common agriculture apps in the market.</p>
+              <div class="bar-group">
+                <div><div class="bar-label"><span>Jujube AI System</span><strong>95</strong></div><div class="bar-track"><div class="bar-fill" style="width:95%; background:linear-gradient(90deg,#0f7d5d,#2ca56f);"></div></div></div>
+                <div><div class="bar-label"><span>Plantix</span><strong>78</strong></div><div class="bar-track"><div class="bar-fill" style="width:78%; background:linear-gradient(90deg,#4a67d8,#6f8ef0);"></div></div></div>
+                <div><div class="bar-label"><span>PlantVillage</span><strong>74</strong></div><div class="bar-track"><div class="bar-fill" style="width:74%; background:linear-gradient(90deg,#ffb347,#ffd070);"></div></div></div>
+                <div><div class="bar-label"><span>Dr. Chashi</span><strong>66</strong></div><div class="bar-track"><div class="bar-fill" style="width:66%; background:linear-gradient(90deg,#8b6a55,#b38a70);"></div></div></div>
+                <div><div class="bar-label"><span>iFarmer</span><strong>58</strong></div><div class="bar-track"><div class="bar-fill" style="width:58%; background:linear-gradient(90deg,#ef6b6b,#f79a9a);"></div></div></div>
+              </div>
+              <div class="compare-note"><strong>Comparison logic:</strong> This visual emphasizes jujube-specific diagnosis, treatment guidance, explainable AI, and report generation rather than claiming verified market performance scores.</div>
+            </div>
+
+            <div class="chart-card">
+              <h3>Feature Coverage Pie Chart</h3>
+              <p>Estimated feature strength distribution for the proposed platform.</p>
+              <div class="pie-wrap">
+                <div class="center">
+                  <div style="width:180px; height:180px; border-radius:50%; background:conic-gradient(#0f7d5d 0 35%, #2ca56f 35% 60%, #4a67d8 60% 80%, #ffb347 80% 100%); position:relative; box-shadow:0 12px 24px rgba(18,57,42,0.12);">
+                    <div style="position:absolute; inset:50%; transform:translate(-50%,-50%); width:82px; height:82px; border-radius:50%; background:#fff; display:grid; place-items:center; color:#0f7d5d; font-weight:700;">Market</div>
+                  </div>
+                </div>
+                <div>
+                  <ul class="legend-list">
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#0f7d5d"></span>Jujube Specificity</span><strong>35%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#2ca56f"></span>Treatment Advice</span><strong>25%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#4a67d8"></span>Explainable AI</span><strong>20%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#ffb347"></span>Report Output</span><strong>20%</strong></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-card" style="margin-top:16px;">
+            <h3>Comparison with Other Market Apps</h3>
+            <p>Useful visual comparison for project presentation, showing how your system is positioned against common market apps.</p>
+
+            <div class="two-grid" style="margin-top:16px; align-items:start;">
+              <div style="padding:14px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(180deg,#fbfdfb,#f4faf6);">
+                <h3 style="font-size:1rem; margin:0 0 10px;">Comparison Pie Chart</h3>
+                <p style="margin:0 0 14px; color:var(--muted);">Feature advantage share in the proposed system.</p>
+                <div class="pie-wrap" style="margin-top:0;">
+                  <div class="center">
+                    <div style="width:180px; height:180px; border-radius:50%; background:conic-gradient(#0f7d5d 0 30%, #2ca56f 30% 55%, #4a67d8 55% 75%, #ffb347 75% 90%, #ef6b6b 90% 100%); position:relative; box-shadow:0 12px 24px rgba(18,57,42,0.12);">
+                      <div style="position:absolute; inset:50%; transform:translate(-50%,-50%); width:84px; height:84px; border-radius:50%; background:#fff; display:grid; place-items:center; color:#0f7d5d; font-weight:700; box-shadow: inset 0 0 0 1px #d6e5dc;">Apps</div>
+                    </div>
+                  </div>
+                  <div>
+                    <ul class="legend-list">
+                      <li><span class="legend-left"><span class="legend-dot" style="background:#0f7d5d"></span>Jujube Specific</span><strong>30%</strong></li>
+                      <li><span class="legend-left"><span class="legend-dot" style="background:#2ca56f"></span>Treatment Guide</span><strong>25%</strong></li>
+                      <li><span class="legend-left"><span class="legend-dot" style="background:#4a67d8"></span>Explainable AI</span><strong>20%</strong></li>
+                      <li><span class="legend-left"><span class="legend-dot" style="background:#ffb347"></span>PDF Report</span><strong>15%</strong></li>
+                      <li><span class="legend-left"><span class="legend-dot" style="background:#ef6b6b"></span>General Coverage</span><strong>10%</strong></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div style="padding:14px; border:1px solid var(--border); border-radius:16px; background:linear-gradient(180deg,#fbfdfb,#f4faf6);">
+                <h3 style="font-size:1rem; margin:0 0 10px;">Comparison Graph</h3>
+                <p style="margin:0 0 14px; color:var(--muted);">Practical project positioning across common app features.</p>
+                <div class="bar-group" style="margin-top:0;">
+                  <div><div class="bar-label"><span>Jujube AI System</span><strong>95</strong></div><div class="bar-track"><div class="bar-fill" style="width:95%; background:linear-gradient(90deg,#0f7d5d,#2ca56f);"></div></div></div>
+                  <div><div class="bar-label"><span>Plantix</span><strong>78</strong></div><div class="bar-track"><div class="bar-fill" style="width:78%; background:linear-gradient(90deg,#4a67d8,#6f8ef0);"></div></div></div>
+                  <div><div class="bar-label"><span>PlantVillage</span><strong>74</strong></div><div class="bar-track"><div class="bar-fill" style="width:74%; background:linear-gradient(90deg,#ffb347,#ffd070);"></div></div></div>
+                  <div><div class="bar-label"><span>Dr. Chashi</span><strong>66</strong></div><div class="bar-track"><div class="bar-fill" style="width:66%; background:linear-gradient(90deg,#8b6a55,#b38a70);"></div></div></div>
+                  <div><div class="bar-label"><span>iFarmer</span><strong>58</strong></div><div class="bar-track"><div class="bar-fill" style="width:58%; background:linear-gradient(90deg,#ef6b6b,#f79a9a);"></div></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="compare-note"><strong>Presentation note:</strong> These visuals are useful for showing that existing apps provide general agricultural support, while your proposed system focuses on jujube-specific detection, explainability, treatment advice, and report generation.</div>
+
+            <div class="table-like">
+              <div class="table-row header">
+                <div>Platform</div>
+                <div>Jujube Specific</div>
+                <div>XAI Support</div>
+                <div>Report + Treatment</div>
+              </div>
+              <div class="table-row">
+                <div><strong>Jujube AI System</strong></div>
+                <div><span class="market-tag tag-yes">Yes</span></div>
+                <div><span class="market-tag tag-yes">Yes</span></div>
+                <div><span class="market-tag tag-yes">Yes</span></div>
+              </div>
+              <div class="table-row">
+                <div><strong>iFarmer</strong></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-no">Limited</span></div>
+              </div>
+              <div class="table-row">
+                <div><strong>Plantix</strong></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-yes">Partial</span></div>
+              </div>
+              <div class="table-row">
+                <div><strong>Dr. Chashi</strong></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-no">Limited</span></div>
+              </div>
+              <div class="table-row">
+                <div><strong>PlantVillage</strong></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-no">No</span></div>
+                <div><span class="market-tag tag-yes">Partial</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `,
+      workflow: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Animated Working Process</h2>
+              <p>This page focuses only on the step-by-step system workflow, so the user can study the complete disease detection process clearly.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Live Flow</div></div>
+          </div>
+          <div class="workflow-track">
+            <article class="workflow-stage">
+              <div class="stage-top"><div class="step-id">1</div><div><h4>Image Input</h4><p>Farmer uploads leaf image</p></div></div>
+              <div class="viz-box"><div class="upload-ring"></div><div class="phone"><div class="phone-screen"><div class="leaf"></div></div></div></div>
+              <div class="stage-caption">Capture jujube leaf image using mobile</div>
+              <ul class="stage-list"><li>Starts from farmer-side interaction</li><li>Mobile-first data collection step</li><li>Image becomes pipeline input</li></ul>
+              <div class="step-arrow">➜</div>
+            </article>
+            <article class="workflow-stage">
+              <div class="stage-top"><div class="step-id">2</div><div><h4>Preprocessing</h4><p>Resize and enhancement</p></div></div>
+              <div class="viz-box"><div class="preprocess-panel"><div class="leaf-mini"></div><div class="line"></div><div class="line"></div><div class="line"></div></div></div>
+              <div class="stage-caption">Normalize, resize, and improve quality</div>
+              <ul class="stage-list"><li>CLAHE enhancement step</li><li>Noise reduction and standard sizing</li><li>Prepares image for model input</li></ul>
+              <div class="step-arrow">➜</div>
+            </article>
+            <article class="workflow-stage">
+              <div class="stage-top"><div class="step-id">3</div><div><h4>Deep Learning Models</h4><p>Disease prediction phase</p></div></div>
+              <div class="viz-box"><div class="models-grid"><div class="model-chip">ResNeXt-150</div><div class="model-chip">ResNet-50</div><div class="model-chip">EfficientNet-B0</div><div class="model-chip">MobileNetV3</div></div></div>
+              <div class="stage-caption">Multiple models analyze disease class</div>
+              <ul class="stage-list"><li>Architecture comparison layer</li><li>Best-performing model selected</li><li>Classification stage becomes visible</li></ul>
+              <div class="step-arrow">➜</div>
+            </article>
+            <article class="workflow-stage">
+              <div class="stage-top"><div class="step-id">4</div><div><h4>Explainable AI</h4><p>Grad-CAM and LIME view</p></div></div>
+              <div class="viz-box"><div class="xai-wrap"><div class="leaf-small"></div><div class="heatmap"></div></div><div class="magnifier"></div></div>
+              <div class="stage-caption">Important disease regions become visible</div>
+              <ul class="stage-list"><li>Shows focus area on leaf</li><li>Improves trust in prediction</li><li>Better for viva presentation</li></ul>
+              <div class="step-arrow">➜</div>
+            </article>
+            <article class="workflow-stage">
+              <div class="stage-top"><div class="step-id">5</div><div><h4>Final Output</h4><p>PDF disease report</p></div></div>
+              <div class="viz-box" style="background: transparent; border: none;"><div class="report-card"><div class="pdf">PDF</div><h5>AI-Based Leaf Disease Detection</h5><div class="report-row"><div class="leaf-small"></div><div><strong>Powdery Mildew</strong><div class="score">100%</div><div class="meter"><span></span></div></div></div><div class="tips">✓ Treatment Suggestions<br>• Wettable Sulfur 80% WP<br>• Dinocap 48% EC</div></div></div>
+              <div class="stage-caption">Final result card with treatment advice</div>
+              <ul class="stage-list"><li>Confidence score included</li><li>Management tips attached</li><li>Ready for downloadable report view</li></ul>
+            </article>
+          </div>
+        </section>
+      `,
+      models: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Model Comparison Page</h2>
+              <p>This page is for the deep learning models used in your project and shows why multiple architectures were compared.</p>
+            </div>
+            <div class="badge-row"><div class="badge">4 Architectures</div><div class="badge">Comparative Learning</div></div>
+          </div>
+          <div class="two-grid">
+            <div class="content-card"><h3>ResNeXt-150</h3><p>Best-performing model with very high classification performance on the jujube leaf dataset.</p></div>
+            <div class="content-card"><h3>ResNet-50</h3><p>Strong baseline deep residual model for image classification tasks.</p></div>
+            <div class="content-card"><h3>EfficientNet-B0</h3><p>Balanced architecture with strong accuracy and good efficiency.</p></div>
+            <div class="content-card"><h3>MobileNetV3-Large</h3><p>Lightweight model suitable for mobile and real-time deployment scenarios.</p></div>
+          </div>
+          <div class="content-card" style="margin-top:16px;">
+            <h3>Why compare multiple models?</h3>
+            <p>Comparative evaluation helps justify model selection and shows which network gives the best accuracy-efficiency tradeoff for this disease detection problem.</p>
+          </div>
+        </section>
+      `,
+      xai: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Explainable AI Page</h2>
+              <p>This page demonstrates how Grad-CAM and LIME make the model output more transparent and trustworthy.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Grad-CAM</div><div class="badge">LIME</div></div>
+          </div>
+          <div class="content-grid">
+            <div class="content-card">
+              <h3>Visual Explanation</h3>
+              <div class="viz-box" style="margin-top:14px;"><div class="xai-wrap"><div class="leaf-small"></div><div class="heatmap"></div></div><div class="magnifier"></div></div>
+              <p>This visualization highlights the infected regions that influence the model prediction.</p>
+            </div>
+            <div class="right-card">
+              <h3>Why XAI is important</h3>
+              <ul class="list">
+                <li>Builds user trust</li>
+                <li>Shows disease-relevant feature regions</li>
+                <li>Helps validate prediction quality</li>
+                <li>Useful for presentation and defense</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      `,
+      result: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Final Output Page</h2>
+              <p>This page is dedicated to the final report output, disease prediction result, and treatment recommendations.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Result Card</div><div class="badge">Treatment Advice</div></div>
+          </div>
+          <div class="content-grid">
+            <div class="content-card center">
+              <div class="report-card">
+                <div class="pdf">PDF</div>
+                <h5>Disease Detection Report</h5>
+                <div class="report-row">
+                  <div class="leaf-small"></div>
+                  <div>
+                    <strong>Powdery Mildew</strong>
+                    <div class="score">100%</div>
+                    <div class="meter"><span></span></div>
+                  </div>
+                </div>
+                <div class="tips">✓ Wettable Sulfur 80% WP<br>✓ Dinocap 48% EC</div>
+              </div>
+            </div>
+            <div class="right-card">
+              <h3>Output Includes</h3>
+              <ul class="list">
+                <li>Disease class name</li>
+                <li>Confidence score</li>
+                <li>Visual report card</li>
+                <li>Treatment suggestions</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      `,
+      prediction: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Prediction Page</h2>
+              <p>This page focuses on the model prediction pipeline, from preprocessing to classification and confidence scoring.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Prediction Flow</div></div>
+          </div>
+
+          <div class="three-grid">
+            <div class="mini-card">
+              <h3>Input</h3>
+              <div class="prediction-image-box">
+                <img src="input-leaf.png" alt="Input leaf image" >
+                <div class="image-label">Raw Input</div>
+              </div>
+              <p>Raw jujube leaf image uploaded by the user before any enhancement or feature extraction.</p>
+            </div>
+
+            <div class="mini-card">
+              <h3>Processing</h3>
+              <div class="prediction-image-box processed-preview">
+                <img src="processing-leaf.png" alt="Processed leaf image" height:600px;>
+                <div class="image-label">Enhanced View</div>
+              </div>
+              <p>The same image after preprocessing-style enhancement for clearer contrast, better visibility, and model-ready representation.</p>
+            </div>
+
+            <div class="mini-card">
+              <h3>Prediction</h3>
+              <div class="prediction-image-box">
+                <img src="prediction-heatmap.png" alt="Prediction heatmap image">
+                <div class="image-label">Model Output</div>
+              </div>
+              <p>The trained model highlights the most important infected region and produces the final prediction with confidence.</p>
+            </div>
+          </div>
+        </section>
+      `,
+      evaluation: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Evaluation Page</h2>
+              <p>This page presents analytics, comparison logic, and evaluation-focused dashboard components.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Analytics</div><div class="badge">Performance Review</div></div>
+          </div>
+          <div class="content-grid">
+            <div class="content-card">
+              <h3>Evaluation Summary</h3>
+              <p>Accuracy, precision, recall, and F1-score are used to compare model performance across different architectures.</p>
+              <div class="two-grid">
+                <div class="stat-card"><small>Best Accuracy</small><strong>99.96%</strong><span>ResNeXt-150</span></div>
+                <div class="stat-card"><small>XAI Model</small><strong>94.33%</strong><span>EfficientNetV2-B0</span></div>
+              </div>
+            </div>
+            <div class="right-card">
+              <h3>Monitoring View</h3>
+              <div class="map-visual"><div class="map-grid"></div><div class="marker"></div><div class="marker"></div><div class="marker"></div><div class="marker"></div><div class="marker"></div></div>
+            </div>
+          </div>
+        </section>
+      `,
+      dashboard: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Dashboard Page</h2>
+              <p>This page shows the management-style dashboard view of the project with summary cards, useful visual analytics, and quick navigation feel.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Control Center</div><div class="badge">Live Charts</div></div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-card"><small>Status</small><strong>Online</strong><span>System ready</span></div>
+            <div class="stat-card"><small>Classes</small><strong>5</strong><span>Target disease groups</span></div>
+            <div class="stat-card"><small>Models</small><strong>4</strong><span>Available backbones</span></div>
+            <div class="stat-card"><small>Output</small><strong>PDF</strong><span>Ready to export</span></div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="chart-card">
+              <h3>Disease Distribution Pie Chart</h3>
+              <p>Augmented dataset share across the five jujube leaf classes.</p>
+              <div class="pie-wrap">
+                <div class="center">
+                  <div style="width:190px; height:190px; border-radius:50%; background:conic-gradient(#0f7d5d 0 26.4%, #2ca56f 26.4% 47.6%, #4a67d8 47.6% 68.8%, #ffb347 68.8% 87.1%, #ef6b6b 87.1% 100%); position:relative; box-shadow: 0 12px 24px rgba(18,57,42,0.12);">
+                    <div style="position:absolute; inset:50%; transform:translate(-50%,-50%); width:84px; height:84px; border-radius:50%; background:#fff; display:grid; place-items:center; color:#0f7d5d; font-weight:700; font-size:0.95rem; box-shadow: inset 0 0 0 1px #d6e5dc;">5 Classes</div>
+                  </div>
+                </div>
+                <div>
+                  <ul class="legend-list">
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#0f7d5d"></span>Yellow Leaf</span><strong>26.4%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#2ca56f"></span>Powdery Mildew</span><strong>21.2%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#4a67d8"></span>Insect Damage</span><strong>21.2%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#ffb347"></span>Anthracnose</span><strong>18.3%</strong></li>
+                    <li><span class="legend-left"><span class="legend-dot" style="background:#ef6b6b"></span>Healthy</span><strong>12.9%</strong></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="insight-box"><strong>Insight:</strong> Yellow Leaf is the largest class, while Healthy is the smallest. This means class balance handling matters during training and evaluation.</div>
+            </div>
+
+            <div class="chart-card">
+              <h3>Model Accuracy Graph</h3>
+              <p>Quick comparison of the major models used in the project.</p>
+              <div class="bar-group">
+                <div><div class="bar-label"><span>ResNeXt-150</span><strong>99.96%</strong></div><div class="bar-track"><div class="bar-fill" style="width:99.96%; background:linear-gradient(90deg,#0f7d5d,#2ca56f);"></div></div></div>
+                <div><div class="bar-label"><span>EfficientNet-B0</span><strong>99.88%</strong></div><div class="bar-track"><div class="bar-fill" style="width:99.88%; background:linear-gradient(90deg,#1b8a68,#4ecb85);"></div></div></div>
+                <div><div class="bar-label"><span>ResNet-50</span><strong>99.80%</strong></div><div class="bar-track"><div class="bar-fill" style="width:99.8%; background:linear-gradient(90deg,#2763d8,#5f88f0);"></div></div></div>
+                <div><div class="bar-label"><span>MobileNetV3-Large</span><strong>99.80%</strong></div><div class="bar-track"><div class="bar-fill" style="width:99.8%; background:linear-gradient(90deg,#8b6a55,#b38a70);"></div></div></div>
+                <div><div class="bar-label"><span>EfficientNetV2-B0</span><strong>94.33%</strong></div><div class="bar-track"><div class="bar-fill" style="width:94.33%; background:linear-gradient(90deg,#ffb347,#ffc977);"></div></div></div>
+                <div><div class="bar-label"><span>SVM</span><strong>53.20%</strong></div><div class="bar-track"><div class="bar-fill" style="width:53.2%; background:linear-gradient(90deg,#ef6b6b,#f79a9a);"></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-grid">
+            <div class="chart-card">
+              <h3>Weekly Detection Trend</h3>
+              <p>A compact line graph for dashboard-style visualization.</p>
+              <div class="trend-wrap">
+                <div class="trend-grid"></div>
+                <svg viewBox="0 0 500 220" style="position:relative; width:100%; height:100%;">
+                  <polyline fill="rgba(15,125,93,0.12)" stroke="none" points="20,170 90,142 160,150 230,108 300,118 370,74 440,48 440,200 20,200"></polyline>
+                  <polyline fill="none" stroke="#0f7d5d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="20,170 90,142 160,150 230,108 300,118 370,74 440,48"></polyline>
+                  <circle cx="20" cy="170" r="6" fill="#0f7d5d"></circle>
+                  <circle cx="90" cy="142" r="6" fill="#0f7d5d"></circle>
+                  <circle cx="160" cy="150" r="6" fill="#0f7d5d"></circle>
+                  <circle cx="230" cy="108" r="6" fill="#0f7d5d"></circle>
+                  <circle cx="300" cy="118" r="6" fill="#0f7d5d"></circle>
+                  <circle cx="370" cy="74" r="6" fill="#0f7d5d"></circle>
+                  <circle cx="440" cy="48" r="6" fill="#0f7d5d"></circle>
+                  <text x="12" y="214" font-size="14" fill="#5f7f72">Mon</text>
+                  <text x="82" y="214" font-size="14" fill="#5f7f72">Tue</text>
+                  <text x="152" y="214" font-size="14" fill="#5f7f72">Wed</text>
+                  <text x="222" y="214" font-size="14" fill="#5f7f72">Thu</text>
+                  <text x="292" y="214" font-size="14" fill="#5f7f72">Fri</text>
+                  <text x="362" y="214" font-size="14" fill="#5f7f72">Sat</text>
+                  <text x="432" y="214" font-size="14" fill="#5f7f72">Sun</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <h3>Quick Insights</h3>
+              <p>Useful summary blocks for the main dashboard.</p>
+              <div class="mini-stats">
+                <div class="mini-stat"><small>Best Model</small><strong>ResNeXt-150</strong><span>Top performer</span></div>
+                <div class="mini-stat"><small>XAI Ready</small><strong>Yes</strong><span>Grad-CAM + LIME</span></div>
+                <div class="mini-stat"><small>Deployment</small><strong>Web/PDF</strong><span>Report output</span></div>
+              </div>
+              <ul class="list">
+                <li>Track macro F1-score for fair comparison</li>
+                <li>Watch class confusion in similar symptoms</li>
+                <li>Use XAI view for trust and validation</li>
+                <li>Keep result and treatment visible for users</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      `,
+      analytics: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Analytics Page</h2>
+              <p>This page highlights evaluation, field monitoring visuals, and model insight panels with richer data presentation.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Insights</div><div class="badge">Charts</div></div>
+          </div>
+          <div class="content-grid">
+            <div class="content-card">
+              <h3>Analytics Overview</h3>
+              <p>Model performance, disease trend, and deployment insight can be visualized here.</p>
+              <div style="margin-top:18px; display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                <div style="padding:14px; border:1px solid var(--border); border-radius:16px; background:#f9fcfa;">
+                  <div style="font-weight:700; margin-bottom:12px;">Class Accuracy Snapshot</div>
+                  <div style="display:flex; flex-direction:column; gap:10px;">
+                    <div><div style="display:flex; justify-content:space-between;"><span>Anthracnose</span><span>96%</span></div><div style="height:10px; background:#e3efe7; border-radius:999px;"><div style="width:96%; height:100%; background:#0f7d5d; border-radius:999px;"></div></div></div>
+                    <div><div style="display:flex; justify-content:space-between;"><span>Healthy</span><span>91%</span></div><div style="height:10px; background:#e3efe7; border-radius:999px;"><div style="width:91%; height:100%; background:#29a36d; border-radius:999px;"></div></div></div>
+                    <div><div style="display:flex; justify-content:space-between;"><span>Insect Damage</span><span>94%</span></div><div style="height:10px; background:#e3efe7; border-radius:999px;"><div style="width:94%; height:100%; background:#4a67d8; border-radius:999px;"></div></div></div>
+                    <div><div style="display:flex; justify-content:space-between;"><span>Powdery Mildew</span><span>98%</span></div><div style="height:10px; background:#e3efe7; border-radius:999px;"><div style="width:98%; height:100%; background:#ffb347; border-radius:999px;"></div></div></div>
+                    <div><div style="display:flex; justify-content:space-between;"><span>Yellow Leaf</span><span>95%</span></div><div style="height:10px; background:#e3efe7; border-radius:999px;"><div style="width:95%; height:100%; background:#ef6b6b; border-radius:999px;"></div></div></div>
+                  </div>
+                </div>
+                <div style="padding:14px; border:1px solid var(--border); border-radius:16px; background:#f9fcfa;" class="center">
+                  <div style="width:170px; height:170px; border-radius:50%; background:conic-gradient(#0f7d5d 0 40%, #29a36d 40% 68%, #4a67d8 68% 100%); position:relative;">
+                    <div style="position:absolute; inset:50%; transform:translate(-50%,-50%); width:76px; height:76px; border-radius:50%; background:#fff; display:grid; place-items:center; font-weight:700; color:#0f7d5d;">AUC</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="right-card">
+              <h3>Map Panel</h3>
+              <div class="map-visual"><div class="map-grid"></div><div class="marker"></div><div class="marker"></div><div class="marker"></div><div class="marker"></div><div class="marker"></div></div>
+            </div>
+          </div>
+        </section>
+      `,
+      report: `
+        <section class="page-card">
+          <div class="page-head">
+            <div>
+              <h2>Report Page</h2>
+              <p>This page is reserved for the final smart report that the user can review before download or export.</p>
+            </div>
+            <div class="badge-row"><div class="badge">Smart Report</div></div>
+          </div>
+          <div class="two-grid">
+            <div class="content-card center">
+              <div class="report-card">
+                <div class="pdf">PDF</div>
+                <h5>Final Smart Report</h5>
+                <div class="report-row"><div class="leaf-small"></div><div><strong>Powdery Mildew</strong><div class="score">100%</div><div class="meter"><span></span></div></div></div>
+                <div class="tips">✓ Disease summary<br>✓ Treatment recommendation<br>✓ Ready for export</div>
+              </div>
+            </div>
+            <div class="content-card"><h3>Report Features</h3><ul class="list"><li>Prediction summary</li><li>XAI visualization snapshot</li><li>Farmer-friendly recommendation</li><li>Printable layout</li></ul></div>
+          </div>
+        </section>
+      `
+    };
+
+    const pageContainer = document.getElementById('page-container');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const topLinks = document.querySelectorAll('.top-link');
+
+    function setActiveLinks(route) {
+      navLinks.forEach(link => {
+        const key = link.getAttribute('href').replace('#', '');
+        link.classList.toggle('active', key === route);
+      });
+      topLinks.forEach(link => {
+        const key = link.getAttribute('href').replace('#', '');
+        link.classList.toggle('active', key === route);
+      });
+    }
+
+    function renderRoute() {
+      const hash = window.location.hash.replace('#', '') || 'overview';
+      const route = routes[hash] ? hash : 'overview';
+      pageContainer.innerHTML = routes[route];
+      setActiveLinks(route);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.addEventListener('hashchange', renderRoute);
+    renderRoute();
+  </script>
+</body>
+</html>
